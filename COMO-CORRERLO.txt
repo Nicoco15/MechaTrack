@@ -1,0 +1,65 @@
+MECHATRACK – CÓMO CORRERLO EN TU COMPU
+======================================
+
+Necesitas:
+  - Node.js 18 o más nuevo  →  https://nodejs.org  (descarga la versión LTS)
+  - Una base de datos MongoDB (gratis en MongoDB Atlas, paso 3)
+
+------------------------------------------------------------
+1. Descomprime el ZIP y abre la carpeta "mechatrack"
+------------------------------------------------------------
+   Ábrela en Visual Studio Code (File → Open Folder) y abre la terminal
+   (Terminal → New Terminal).
+
+------------------------------------------------------------
+2. Instala las dependencias
+------------------------------------------------------------
+   npm install
+
+------------------------------------------------------------
+3. Consigue tu cadena de conexión de MongoDB Atlas
+------------------------------------------------------------
+   a) Crea una cuenta gratis en https://cloud.mongodb.com y un cluster M0 (Free).
+   b) Security → Database & Network Access → Database Users → Add New Database User
+      (usuario + contraseña, rol "Read and write to any database").
+   c) Network Access / IP Access List → Add IP Address → Allow Access from Anywhere.
+   d) Clusters → Connect → Drivers → copia la cadena. Se ve así:
+      mongodb+srv://USUARIO:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+      Pon tu usuario y contraseña, y agrega "mechatrack" después de ".net/":
+      mongodb+srv://USUARIO:PASSWORD@cluster0.xxxxx.mongodb.net/mechatrack?retryWrites=true&w=majority
+
+   (Si tienes MongoDB instalado en tu compu, puedes usar en su lugar:
+    mongodb://127.0.0.1:27017/mechatrack)
+
+------------------------------------------------------------
+4. Crea el archivo .env
+------------------------------------------------------------
+   Haz una copia de ".env.example" y llámala ".env"
+     Mac / Linux:   cp .env.example .env
+     Windows:       copy .env.example .env
+   Ábrela y pega tu cadena en MONGO_URI. Guarda.
+
+------------------------------------------------------------
+5. Carga datos de ejemplo (opcional, recomendado)
+------------------------------------------------------------
+   npm run seed
+
+------------------------------------------------------------
+6. Arranca el servidor
+------------------------------------------------------------
+   npm run dev
+   Debe decir:  "Conectado a MongoDB" y "MechaTrack escuchando en http://localhost:3000"
+
+   Abre en el navegador:  http://localhost:3000
+
+------------------------------------------------------------
+Problemas comunes
+------------------------------------------------------------
+  - "querySrv EBADRESP"  → en .env descomenta la línea DNS_SERVERS=8.8.8.8,1.1.1.1
+  - "bad auth"           → usuario o contraseña de MONGO_URI incorrectos
+  - Se queda esperando / timeout → falta "Allow Access from Anywhere" en Atlas
+  - "EADDRINUSE :3000"   → ya hay otro servidor usando el puerto; ciérralo o cambia PORT en .env
+  - "npm: command not found" → falta instalar Node.js
+
+Para probar la API con Postman: importa postman/MechaTrack.postman_collection.json.
+Más detalles en README.md.
