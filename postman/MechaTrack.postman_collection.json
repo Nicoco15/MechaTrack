@@ -436,7 +436,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cliente\": \"{{cliente_id}}\",\n  \"marca\": \"Mazda\",\n  \"modelo\": \"3\",\n  \"anio\": 2022,\n  \"placas\": \"PM-{{$randomInt}}\",\n  \"color\": \"Rojo\",\n  \"kilometraje\": 25000\n}",
+              "raw": "{\n  \"cliente\": \"{{cliente_id}}\",\n  \"marca\": \"Mazda\",\n  \"modelo\": \"3\",\n  \"anio\": 2022,\n  \"placas\": \"PM-{{$randomInt}}-X\",\n  \"color\": \"Rojo\",\n  \"kilometraje\": 25000\n}",
               "options": {
                 "raw": {
                   "language": "json"

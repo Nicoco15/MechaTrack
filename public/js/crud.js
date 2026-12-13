@@ -88,7 +88,8 @@ async function iniciarCRUD(cfg) {
         if (c.defecto !== undefined) {
             if (c.type === 'checkbox') el.checked = c.defecto; else el.value = c.defecto;
         }
-        el.addEventListener('input', () => limpiarError(c.name));
+        el.addEventListener('input', () => { filtrarEntrada(el, c); limpiarError(c.name); });
+        if (c.type === 'number') bloquearTeclasNumero(el, c);
         el.addEventListener('change', () => limpiarError(c.name));
         return div;
     }
@@ -211,7 +212,12 @@ async function iniciarCRUD(cfg) {
         let valido = true;
         for (const c of cfg.campos) {
             const el = form.elements[c.name];
-            if (!el.checkValidity()) {
+            if (typeof el.value === 'string' && c.type !== 'select' && c.type !== 'checkbox') el.value = el.value.trim();
+            const error = c.validar ? c.validar(el.value, form) : '';
+            if (error) {
+                valido = false;
+                marcarError(c.name, error);
+            } else if (!el.checkValidity()) {
                 valido = false;
                 const msg = el.validity.valueMissing ? 'Este campo es obligatorio'
                     : (c.mensaje || el.validationMessage);
@@ -333,3 +339,4 @@ async function iniciarCRUD(cfg) {
 
     await cargar();
 }
+

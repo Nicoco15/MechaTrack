@@ -85,7 +85,7 @@
                     </div>
                     <div class="campo" data-campo="kilometraje">
                         <label for="kilometraje">Kilometraje al ingresar</label>
-                        <input id="kilometraje" name="kilometraje" type="number" min="0" step="1" placeholder="45000">
+                        <input id="kilometraje" name="kilometraje" type="number" min="0" max="2000000" step="1" placeholder="45000">
                         <span class="error-campo"></span>
                     </div>
                     <div class="campo" data-campo="estado" hidden>
@@ -119,7 +119,7 @@
 
                 <div class="campo" data-campo="manoObra" style="margin-top:16px;max-width:220px">
                     <label for="manoObra">Mano de obra ($)</label>
-                    <input id="manoObra" name="manoObra" type="number" min="0" step="0.01" value="0">
+                    <input id="manoObra" name="manoObra" type="number" min="0" max="1000000" step="0.01" value="0">
                     <span class="error-campo"></span>
                 </div>
 
@@ -205,12 +205,13 @@
                         ${esc(r.nombre)} — ${fmtMoneda(r.precio)} (hay ${disp})</option>`;
                 }).join('')}
             </select>
-            <input type="number" min="1" step="1" value="${cantidad}" aria-label="Cantidad" required>
+            <input type="number" min="1" max="10000" step="1" value="${cantidad}" aria-label="Cantidad" required>
             <span class="subtotal">$0.00</span>
             <button type="button" class="btn fantasma icono rojo" title="Quitar pieza" aria-label="Quitar pieza">${ICONOS.cerrar}</button>`;
         fila.querySelector('select').value = refaccionId;
         fila.querySelector('button').addEventListener('click', () => { fila.remove(); recalcular(); });
         fila.addEventListener('input', recalcular);
+        bloquearTeclasNumero(fila.querySelector('input'), { attrs: { step: 1 } });
         contItems.append(fila);
         recalcular();
     }
@@ -266,16 +267,30 @@
         return true;
     }
     CAMPOS.forEach((n) => form.elements[n].addEventListener('input', () => limpiarError(n)));
+    bloquearTeclasNumero(form.elements.kilometraje, { attrs: { step: 1 } });
+    bloquearTeclasNumero(form.elements.manoObra, { attrs: { step: '0.01' } });
+    const MENSAJES = {
+        kilometraje: 'Entero entre 0 y 2,000,000',
+        manoObra: 'Entre 0 y 1,000,000, con máximo 2 decimales',
+        descripcion: 'Describe el servicio con al menos 5 caracteres',
+        fechaEntrega: 'No puede ser antes de la fecha de ingreso',
+    };
 
     function validar() {
         CAMPOS.forEach(limpiarError);
         let ok = true;
         for (const n of CAMPOS) {
             const el = form.elements[n];
+            if (el.tagName === 'TEXTAREA') el.value = el.value.trim();
             if (!el.closest('[hidden]') && !el.checkValidity()) {
                 ok = false;
-                marcarError(n, el.validity.valueMissing ? 'Este campo es obligatorio' : el.validationMessage);
+                marcarError(n, el.validity.valueMissing ? 'Este campo es obligatorio' : (MENSAJES[n] || el.validationMessage));
             }
+        }
+        const desc = form.elements.descripcion.value;
+        if (desc && !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(desc)) {
+            ok = false;
+            marcarError('descripcion', 'La descripción debe tener letras');
         }
         const items = leerItems();
         if (items.some((i) => !i.refaccion || !Number.isInteger(i.cantidad) || i.cantidad < 1)) {

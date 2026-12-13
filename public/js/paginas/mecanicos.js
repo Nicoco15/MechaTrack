@@ -9,11 +9,11 @@ iniciarCRUD({
     genero: 'o',
     nombreItem: (m) => m.nombre,
     campos: [
-        { name: 'nombre', label: 'Nombre completo', required: true, completo: true, attrs: { minlength: 3, maxlength: 100, placeholder: 'Ej. Luis Hernández' } },
-        { name: 'telefono', label: 'Teléfono', type: 'tel', required: true, ayuda: '10 dígitos', mensaje: 'Escribe 10 dígitos', attrs: { pattern: '\\d{10}', maxlength: 10, inputmode: 'numeric', placeholder: '3111234567' } },
-        { name: 'email', label: 'Correo', type: 'email', mensaje: 'Escribe un correo válido', attrs: { placeholder: 'Opcional' } },
+        { name: 'nombre', label: 'Nombre completo', required: true, completo: true, quitar: SOLO.nombre, mensaje: MSJ_NOMBRE, attrs: { minlength: 3, maxlength: 100, pattern: PATRON_NOMBRE, placeholder: 'Ej. Luis Hernández' } },
+        { name: 'telefono', label: 'Teléfono', type: 'tel', required: true, ayuda: '10 dígitos', mensaje: 'Escribe 10 dígitos', quitar: SOLO.digitos, attrs: { pattern: '\\d{10}', maxlength: 10, inputmode: 'numeric', placeholder: '3111234567' } },
+        { name: 'email', label: 'Correo', type: 'email', mensaje: 'Escribe un correo válido, por ejemplo nombre@gmail.com', minusculas: true, quitar: /\s/g, attrs: { maxlength: 100, pattern: '[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}', placeholder: 'Opcional' } },
         { name: 'especialidad', label: 'Especialidad', type: 'select', required: true, cargarOpciones: especialidades },
-        { name: 'fechaIngreso', label: 'Fecha de ingreso', type: 'date' },
+        { name: 'fechaIngreso', label: 'Fecha de ingreso', type: 'date', mensaje: 'No puede ser una fecha futura', attrs: { min: '1970-01-01', max: hoyISO() } },
         { name: 'activo', label: 'Activo (puede recibir órdenes)', type: 'checkbox', defecto: true, completo: true },
     ],
     columnas: [

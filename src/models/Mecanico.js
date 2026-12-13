@@ -1,5 +1,5 @@
 const { Schema, model } = require('mongoose');
-const { vacioAUndefined, opcionesEsquema, REGEX_TELEFONO, REGEX_EMAIL } = require('./comun');
+const { vacioAUndefined, noFutura, opcionesEsquema, REGEX_TELEFONO, REGEX_EMAIL, REGEX_NOMBRE } = require('./comun');
 
 const ESPECIALIDADES = ['Motor', 'Frenos', 'Suspensión', 'Eléctrico', 'Transmisión', 'Diagnóstico', 'General'];
 
@@ -12,6 +12,7 @@ const mecanicoSchema = new Schema(
             trim: true,
             minlength: [3, 'El nombre debe tener al menos 3 caracteres'],
             maxlength: 100,
+            match: [REGEX_NOMBRE, 'El nombre solo puede llevar letras y espacios'],
         },
         telefono: {
             type: String,
@@ -32,7 +33,12 @@ const mecanicoSchema = new Schema(
             enum: { values: ESPECIALIDADES, message: 'Especialidad no válida: {VALUE}' },
         },
         activo: { type: Boolean, default: true },
-        fechaIngreso: { type: Date, default: Date.now },
+        fechaIngreso: {
+            type: Date,
+            default: Date.now,
+            min: [new Date('1970-01-01'), 'La fecha de ingreso no es válida'],
+            validate: noFutura('La fecha de ingreso'),
+        },
     },
     opcionesEsquema
 );

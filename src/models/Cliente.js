@@ -1,5 +1,5 @@
 const { Schema, model } = require('mongoose');
-const { vacioAUndefined, opcionesEsquema, REGEX_TELEFONO, REGEX_EMAIL } = require('./comun');
+const { vacioAUndefined, opcionesEsquema, REGEX_TELEFONO, REGEX_EMAIL, REGEX_NOMBRE } = require('./comun');
 
 /** Cliente del taller. Un cliente puede tener varios vehículos. */
 const clienteSchema = new Schema(
@@ -10,6 +10,7 @@ const clienteSchema = new Schema(
             trim: true,
             minlength: [3, 'El nombre debe tener al menos 3 caracteres'],
             maxlength: [100, 'El nombre no puede pasar de 100 caracteres'],
+            match: [REGEX_NOMBRE, 'El nombre solo puede llevar letras y espacios'],
         },
         telefono: {
             type: String,

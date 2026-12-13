@@ -197,6 +197,21 @@ const ICONOS = {
     lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
 };
 
+/** Reglas de captura que comparten los formularios. */
+const SOLO = {
+    nombre: /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .\-]/g,       // nombres de personas
+    digitos: /\D/g,                                  // teléfonos
+    placas: /[^A-Za-z0-9\-]/g,                       // placas, códigos
+    marca: /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .&\-]/g,       // marcas y modelos
+    letras: /[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g,              // colores
+    rfc: /[^A-Za-zÑñ&0-9]/g,
+    vin: /[^A-HJ-NPR-Za-hj-npr-z0-9]/g,
+    usuario: /[^a-z0-9._\-]/g,
+};
+const PATRON_NOMBRE = "[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .\\-]+";
+const MSJ_NOMBRE = 'Solo letras y espacios (mínimo 3)';
+const hoyISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
 const iniciales = (nombre = '') => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?';
 
 function renderLateral() {
@@ -249,3 +264,35 @@ async function catalogos() {
 }
 
 document.addEventListener('DOMContentLoaded', renderLateral);
+
+/* ==========================================================
+   Filtros de captura: no dejan escribir caracteres que no van
+   ========================================================== */
+
+/** Quita lo que no está permitido mientras se escribe (c.quitar = RegExp global) y aplica mayúsculas/minúsculas. */
+function filtrarEntrada(el, c) {
+    if (typeof el.value !== 'string' || el.type === 'number') return;
+    let v = el.value;
+    if (c.mayusculas) v = v.toUpperCase();
+    if (c.minusculas) v = v.toLowerCase();
+    if (c.quitar) v = v.replace(c.quitar, '');
+    if (c.sinEspaciosDobles !== false && el.tagName !== 'TEXTAREA') v = v.replace(/\s{2,}/g, ' ').replace(/^\s+/, '');
+    if (v !== el.value) {
+        const pos = el.selectionStart - (el.value.length - v.length);
+        el.value = v;
+        try { el.setSelectionRange(pos, pos); } catch { /* algunos tipos no lo permiten */ }
+    }
+}
+
+/** En campos numéricos bloquea e, E, +, - y el punto cuando solo se aceptan enteros. */
+function bloquearTeclasNumero(el, c) {
+    const entero = String(c.attrs?.step ?? el.step ?? '1') === '1';
+    el.addEventListener('keydown', (e) => {
+        if (['e', 'E', '+', '-'].includes(e.key) || (entero && ['.', ','].includes(e.key))) e.preventDefault();
+    });
+    el.addEventListener('paste', (e) => {
+        const texto = (e.clipboardData || window.clipboardData).getData('text');
+        if (!(entero ? /^\d+$/ : /^\d+([.,]\d{1,2})?$/).test(texto.trim())) e.preventDefault();
+    });
+    el.addEventListener('wheel', () => el.blur()); // evita cambiar el número sin querer con la rueda del mouse
+}

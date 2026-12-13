@@ -1,5 +1,5 @@
 const { Schema, model } = require('mongoose');
-const { vacioAUndefined, entero, opcionesEsquema } = require('./comun');
+const { vacioAUndefined, entero, conLetra, opcionesEsquema } = require('./comun');
 
 const ESTADOS = ['Pendiente', 'En proceso', 'Terminada', 'Entregada', 'Cancelada'];
 const PRIORIDADES = ['Baja', 'Media', 'Alta'];
@@ -13,6 +13,7 @@ const itemSchema = new Schema(
             type: Number,
             required: [true, 'La cantidad es obligatoria'],
             min: [1, 'La cantidad mínima es 1'],
+            max: [10000, 'La cantidad máxima es 10,000'],
             validate: entero('La cantidad'),
         },
         precioUnitario: { type: Number, required: true, min: 0 },
@@ -36,6 +37,7 @@ const ordenSchema = new Schema(
             trim: true,
             minlength: [5, 'Describe el servicio con al menos 5 caracteres'],
             maxlength: 500,
+            validate: conLetra('La descripción'),
         },
         diagnostico: { type: String, trim: true, set: vacioAUndefined, maxlength: 1000 },
         estado: {
@@ -50,10 +52,19 @@ const ordenSchema = new Schema(
             default: 'Media',
         },
         refacciones: [itemSchema],
-        manoObra: { type: Number, default: 0, min: [0, 'La mano de obra no puede ser negativa'] },
+        manoObra: {
+            type: Number, default: 0,
+            min: [0, 'La mano de obra no puede ser negativa'],
+            max: [1000000, 'La mano de obra máxima es $1,000,000'],
+        },
         totalRefacciones: { type: Number, default: 0 },
         total: { type: Number, default: 0 },
-        kilometraje: { type: Number, min: [0, 'El kilometraje no puede ser negativo'], validate: entero('El kilometraje') },
+        kilometraje: {
+            type: Number,
+            min: [0, 'El kilometraje no puede ser negativo'],
+            max: [2000000, 'El kilometraje máximo es 2,000,000'],
+            validate: entero('El kilometraje'),
+        },
         fechaIngreso: { type: Date, default: Date.now },
         fechaEntrega: {
             type: Date,
