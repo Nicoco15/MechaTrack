@@ -28,10 +28,10 @@ mechatrack/
 ├── src/
 │   ├── app.js               # Express: middlewares, rutas, errores
 │   ├── config/db.js         # Conexión a MongoDB Atlas (MONGO_URI)
-│   ├── models/              # Esquemas de Mongoose (5 modelos)
+│   ├── models/              # Esquemas de Mongoose (5 modelos + Usuario)
 │   ├── controllers/         # Lógica de cada recurso (CRUD + consultas)
 │   ├── routes/index.js      # Rutas REST
-│   └── utils/               # Manejo de errores, filtros, validaciones
+│   └── utils/               # Manejo de errores, filtros, validaciones y login (auth.js)
 ├── public/                  # Frontend (6 pantallas)
 │   ├── index.html           # Panel / dashboard
 │   ├── ordenes.html  clientes.html  vehiculos.html  mecanicos.html  refacciones.html
@@ -99,11 +99,22 @@ Cliente 1 ──< N Vehiculo 1 ──< N OrdenServicio >── N 1 Mecanico
 
 1. Sube el proyecto a GitHub. **No subas el archivo `.env`**; ya está en `.gitignore`.
 2. En Vercel: **Add New → Project** e importa el repositorio.
-3. En **Settings → Environment Variables** agrega `MONGO_URI` con tu cadena de Atlas.
+3. En **Settings → Environment Variables** agrega `MONGO_URI` con tu cadena de Atlas y `JWT_SECRET` con una frase larga y secreta (la usa el login).
 4. En MongoDB Atlas, en **Network Access**, permite `0.0.0.0/0`, porque Vercel no tiene una IP fija.
 5. Haz deploy. Cada `git push` a la rama principal vuelve a desplegar el proyecto.
 
 ---
+
+## 🔑 Inicio de sesión
+
+Todas las pantallas y todas las rutas de la API (menos `GET /api` y `POST /api/auth/login`) piden sesión.
+
+- Usuario de prueba: **admin** / **taller123** (lo crea `npm run seed`).
+- Crear otro usuario: desde la pantalla **Usuarios** del sistema, o en la terminal con `npm run usuario -- "Nombre Completo" usuario contraseña`.
+- CRUD de usuarios: `GET/POST /api/usuarios`, `GET/PUT/DELETE /api/usuarios/:id`. La contraseña nunca se regresa; al editar, si `password` viene vacío no se cambia. No puedes borrar tu propia cuenta ni la última que queda (409).
+- `POST /api/auth/login` con `{ "usuario": "admin", "password": "taller123" }` regresa un **token JWT** que dura 8 horas.
+- Las demás peticiones mandan el encabezado `Authorization: Bearer <token>`. Sin token responden **401**.
+- La contraseña se guarda cifrada con **bcrypt** (modelo `Usuario`, colección `usuarios`).
 
 ## 📡 API REST
 
@@ -161,8 +172,9 @@ GET /api/ordenes/resumen     ← agregaciones ($group, $lookup) para el dashboar
 
 1. En Postman ve a **Import** y elige `postman/MechaTrack.postman_collection.json`.
 2. En las variables de la colección, cambia `base_url` a `http://localhost:3000` o a tu URL de Vercel.
-3. Ejecuta las carpetas en orden (0 → 6). Las peticiones **Crear** guardan el `_id` automáticamente (`cliente_id`, `vehiculo_id`, …), así que las demás funcionan sin copiar IDs a mano.
-4. La colección también incluye casos de error a propósito (400, 409) para demostrar el manejo de estados.
+3. Corre primero **00. Login**: inicia sesión con admin / taller123 y guarda el token en `{{token}}`; toda la colección lo manda como *Bearer Token*.
+4. Ejecuta las carpetas en orden (0 → 6). Las peticiones **Crear** guardan el `_id` automáticamente (`cliente_id`, `vehiculo_id`, …), así que las demás funcionan sin copiar IDs a mano.
+5. La colección también incluye casos de error a propósito (400, 401, 409) para demostrar el manejo de estados.
 
 ---
 

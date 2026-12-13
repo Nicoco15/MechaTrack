@@ -37,12 +37,14 @@ Necesitas:
    Haz una copia de ".env.example" y llámala ".env"
      Mac / Linux:   cp .env.example .env
      Windows:       copy .env.example .env
-   Ábrela y pega tu cadena en MONGO_URI. Guarda.
+   Ábrela y pega tu cadena en MONGO_URI.
+   En JWT_SECRET escribe cualquier frase larga y secreta (la usa el login). Guarda.
 
 ------------------------------------------------------------
 5. Carga datos de ejemplo (opcional, recomendado)
 ------------------------------------------------------------
    npm run seed
+   También crea el usuario para entrar:  admin  /  taller123
 
 ------------------------------------------------------------
 6. Arranca el servidor
@@ -51,12 +53,16 @@ Necesitas:
    Debe decir:  "Conectado a MongoDB" y "MechaTrack escuchando en http://localhost:3000"
 
    Abre en el navegador:  http://localhost:3000
+   Te pide iniciar sesión: usuario admin, contraseña taller123.
+   (Para crear otro usuario:  npm run usuario -- "Tu Nombre" tuusuario tucontraseña)
 
 ------------------------------------------------------------
 Problemas comunes
 ------------------------------------------------------------
   - "querySrv EBADRESP"  → en .env descomenta la línea DNS_SERVERS=8.8.8.8,1.1.1.1
   - "bad auth"           → usuario o contraseña de MONGO_URI incorrectos
+  - "Usuario o contraseña incorrectos" → corre  npm run seed  para crear el usuario admin
+  - "Falta la variable de entorno JWT_SECRET" (en Vercel) → agrégala en Settings → Environment Variables
   - Se queda esperando / timeout → falta "Allow Access from Anywhere" en Atlas
   - "EADDRINUSE :3000"   → ya hay otro servidor usando el puerto; ciérralo o cambia PORT en .env
   - "npm: command not found" → falta instalar Node.js

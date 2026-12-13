@@ -2,6 +2,7 @@
  * Carga datos de ejemplo en la base de datos.
  *   npm run seed         → solo si la base está vacía
  *   npm run seed:reset   → BORRA las 5 colecciones y vuelve a cargar los datos
+ * En los dos casos crea el usuario admin / taller123 si no existe.
  */
 require('dotenv').config();
 const mongoose = require('mongoose');
@@ -11,11 +12,20 @@ const Vehiculo = require('../src/models/Vehiculo');
 const Mecanico = require('../src/models/Mecanico');
 const Refaccion = require('../src/models/Refaccion');
 const OrdenServicio = require('../src/models/OrdenServicio');
+const Usuario = require('../src/models/Usuario');
 
 const reset = process.argv.includes('--reset');
 
+/** Crea el usuario de prueba si no existe (usuario: admin, contraseña: taller123). */
+async function asegurarUsuario() {
+    if (await Usuario.exists({ usuario: 'admin' })) return;
+    await Usuario.create({ nombre: 'Administrador', usuario: 'admin', password: 'taller123' });
+    console.log('🔑 Usuario creado → usuario: admin  contraseña: taller123');
+}
+
 async function main() {
     await conectarDB();
+    await asegurarUsuario();
 
     if (reset) {
         await Promise.all([Cliente, Vehiculo, Mecanico, Refaccion, OrdenServicio].map((M) => M.deleteMany({})));

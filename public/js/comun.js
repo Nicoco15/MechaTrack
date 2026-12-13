@@ -5,16 +5,39 @@
 
 const API_BASE = '/api';
 
+// ---------------------------------------------------------------- Sesión
+const CLAVE_SESION = 'mechatrack_sesion';
+const ES_LOGIN = location.pathname.endsWith('/login.html');
+
+function leerSesion() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_SESION)) || null; } catch { return null; }
+}
+function guardarSesion(sesion) {
+    localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+}
+/** Borra la sesión y manda a la pantalla de entrada (regresando aquí después). */
+function cerrarSesion() {
+    localStorage.removeItem(CLAVE_SESION);
+    const volver = encodeURIComponent(location.pathname.split('/').pop() + location.search + location.hash);
+    location.replace(`login.html?volver=${volver}`);
+}
+// Sin sesión no se puede ver ninguna pantalla (excepto la de entrada)
+if (!ES_LOGIN && !leerSesion()?.token) cerrarSesion();
+
 /**
  * Llama a la API y devuelve el JSON. Si la respuesta no es 2xx lanza un Error
  * con el mensaje del servidor y la lista de errores por campo (si la hay).
  */
 async function api(ruta, { method = 'GET', body } = {}) {
     let res;
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const token = leerSesion()?.token;
+    if (token) headers.Authorization = `Bearer ${token}`;
     try {
         res = await fetch(API_BASE + ruta, {
             method,
-            headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+            headers,
             body: body !== undefined ? JSON.stringify(body) : undefined,
         });
     } catch {
@@ -23,6 +46,10 @@ async function api(ruta, { method = 'GET', body } = {}) {
     const texto = await res.text();
     let datos = null;
     try { datos = texto ? JSON.parse(texto) : null; } catch { datos = { msg: texto }; }
+    if (res.status === 401 && !ES_LOGIN) {
+        cerrarSesion();
+        throw Object.assign(new Error(datos?.msg || 'Inicia sesión'), { status: 401, errores: [] });
+    }
     if (!res.ok) {
         const err = new Error(datos?.msg || `Error ${res.status}`);
         err.status = res.status;
@@ -160,6 +187,7 @@ const ICONOS = {
     vehiculos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13l2-5.5A2 2 0 016.9 6h10.2a2 2 0 011.9 1.5L21 13v5h-2.5M5.5 18H3v-5h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>',
     mecanicos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 00-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 005.2-5.4l-2.6 2.6-2.5-.6-.6-2.5z"/></svg>',
     refacciones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+    usuarios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.6-1.6 1.9-2.5 3.5-2.5s2.9.9 3.5 2.5M15 10h3M15 13.5h3"/></svg>',
     mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
     cerrar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     editar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
@@ -168,6 +196,8 @@ const ICONOS = {
     tablero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>',
     lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
 };
+
+const iniciales = (nombre = '') => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?';
 
 function renderLateral() {
     const aside = document.getElementById('lateral');
@@ -180,18 +210,26 @@ function renderLateral() {
         ['vehiculos.html', 'Vehículos', 'vehiculos'],
         ['mecanicos.html', 'Mecánicos', 'mecanicos'],
         ['refacciones.html', 'Refacciones', 'refacciones'],
+        ['usuarios.html', 'Usuarios', 'usuarios'],
     ];
+    const usuario = leerSesion()?.usuario;
     aside.className = 'rail';
     aside.innerHTML = `
         <a class="marca" href="index.html" aria-label="MechaTrack, ir al inicio">
             <span class="sello">${ICONOS.mecanicos}</span>
-            <div><strong>MechaTrack</strong><small>Gestor de taller</small></div>
+            <div><strong>MechaTrack</strong><small>Gestor de taller mecánico</small></div>
         </a>
         <nav class="nav" aria-label="Secciones">
             ${enlaces.map(([href, texto, ic]) => `
                 <a href="${href}" class="${pagina === href ? 'activo' : ''}" ${pagina === href ? 'aria-current="page"' : ''}>${ICONOS[ic]}<span>${texto}</span></a>`).join('')}
         </nav>
+        <div class="sesion">
+            <span class="gafete" aria-hidden="true">${esc(iniciales(usuario?.nombre))}</span>
+            <div class="quien"><strong>${esc(usuario?.nombre || 'Usuario')}</strong><span>@${esc(usuario?.usuario || '')}</span></div>
+            <button type="button" id="btn-salir">Salir</button>
+        </div>
         <div class="estado-api"><span class="punto" id="punto-api"></span><span id="texto-api">Conectando…</span></div>`;
+    document.getElementById('btn-salir').addEventListener('click', cerrarSesion);
 
     api('/').then(() => {
         document.getElementById('punto-api').classList.add('ok');

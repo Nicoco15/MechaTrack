@@ -9,6 +9,9 @@
  */
 const { Router } = require('express');
 const validarId = require('../utils/validarId');
+const { requiereSesion } = require('../utils/auth');
+const auth = require('../controllers/authController');
+const usuarios = require('../controllers/usuariosController');
 
 const clientes = require('../controllers/clientesController');
 const vehiculos = require('../controllers/vehiculosController');
@@ -39,6 +42,18 @@ router.get('/catalogos', (req, res) => {
         prioridades: OrdenServicio.PRIORIDADES,
     });
 });
+
+// ---------- Inicio de sesión ----------
+router.post('/auth/login', auth.login);
+
+// Todas las rutas de aquí para abajo necesitan sesión (token)
+router.use(requiereSesion);
+router.get('/auth/yo', auth.yo);
+
+// ---------- Usuarios (cuentas para entrar al sistema) ----------
+router.route('/usuarios').get(usuarios.listar).post(usuarios.crear);
+router.route('/usuarios/:id').all(validarId)
+    .get(usuarios.obtener).put(usuarios.actualizar).delete(usuarios.eliminar);
 
 // ---------- Clientes ----------
 router.route('/clientes').get(clientes.listar).post(clientes.crear);
